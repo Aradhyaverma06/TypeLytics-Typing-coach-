@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypePulse — Typing Coach &amp; Error Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <h1>TypeLytics</h1>
+          <p class="subtitle">Typing Coach &amp; Error Analytics</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="passage-select" aria-label="Select Passage">
+          <option value="random">Random Passage</option>
+          <option value="0">Focus &amp; Flow</option>
+          <option value="1">Software Craft</option>
+          <option value="2">The Science of Habit</option>
+          <option value="3">Deep Work</option>
+        </select>
+
+        <select id="timer-select" aria-label="Time Limit">
+          <option value="0">No Timer</option>
+          <option value="30" selected>30s</option>
+          <option value="60">60s</option>
+          <option value="120">120s</option>
+        </select>
+
+        <select id="target-wpm" aria-label="Target Speed">
+          <option value="0">No Goal</option>
+          <option value="40">Goal: 40 WPM</option>
+          <option value="60" selected>Goal: 60 WPM</option>
+          <option value="80">Goal: 80 WPM</option>
+          <option value="100">Goal: 100 WPM</option>
+        </select>
+
+        <button id="btn-weak-keys" class="btn btn-accent" title="Practice your most mistyped letters">
+          Practice Weak Keys
+        </button>
+        <button id="btn-restart" class="btn btn-ghost">Restart</button>
+      </div>
+    </header>
+
+    <!-- Live Metrics Bar -->
+    <section class="metrics-bar">
+      <div class="metric-card" id="wpm-card">
+        <span class="metric-label">Speed <span id="goal-badge" class="goal-badge"></span></span>
+        <span class="metric-value"><span id="live-wpm">0</span> <small>WPM</small></span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Time</span>
+        <span class="metric-value"><span id="live-timer">30s</span></span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Accuracy</span>
+        <span class="metric-value"><span id="live-accuracy">100</span><small>%</small></span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Current Streak</span>
+        <span class="metric-value"><span id="live-streak">0</span> <small>chars</small></span>
+      </div>
+    </section>
+
+    <!-- Typing Stage -->
+    <main class="typing-stage">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div id="typing-box" class="typing-box" aria-label="Typing area">
+        <input
+          type="text"
+          id="hidden-input"
+          class="hidden-input"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="Type passage here"
+        />
+        <div id="passage-display" class="passage-display"></div>
+        <div id="focus-overlay" class="focus-overlay">
+          <span id="overlay-text">Click or tap here to start typing</span>
+        </div>
+      </div>
+
+      <div class="typing-hint">
+        <span>Timer starts on your first keypress and auto-pauses if you click away. Press <kbd>Esc</kbd> to restart.</span>
+      </div>
+    </main>
+
+    <!-- Attempt Summary (Shown on Completion) -->
+    <section id="summary-section" class="summary-card hidden">
+      <div class="summary-header">
+        <div>
+          <span class="badge">Session Complete</span>
+          <h2>Performance Summary</h2>
+        </div>
+        <div class="summary-actions">
+          <button id="btn-retry" class="btn btn-ghost">Retry Same</button>
+          <button id="btn-next-passage" class="btn btn-primary">Next Passage</button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-box">
+          <span class="stat-label">Speed</span>
+          <span class="stat-num" id="sum-wpm">0 WPM</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-num" id="sum-accuracy">0%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Longest Mistake-Free Run</span>
+          <span class="stat-num" id="sum-streak">0 chars</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Mistakes</span>
+          <span class="stat-num" id="sum-errors">0</span>
+        </div>
+      </div>
+
+      <div class="error-breakdown">
+        <h3>Most Mistyped Letters (This Attempt)</h3>
+        <div id="session-errors-list" class="key-pills"></div>
+      </div>
+    </section>
+
+    <!-- Analytics & History Dashboard -->
+    <section class="dashboard-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>All-Time Weak Keys</h3>
+          <span class="panel-sub">Aggregated across attempts</span>
+        </div>
+        <div id="lifetime-errors" class="weak-keys-bars"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Speed Progress</h3>
+          <span class="panel-sub">Last 10 attempts (WPM)</span>
+        </div>
+        <div id="history-chart" class="chart-container"></div>
+      </div>
+    </section>
+
+    <!-- Past Attempts Table -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Past Attempts</h3>
+          <span class="panel-sub">Saved automatically in your browser</span>
+        </div>
+        <button id="btn-clear-history" class="btn btn-danger-ghost">Clear History</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>WPM</th>
+              <th>Accuracy</th>
+              <th>Longest Streak</th>
+              <th>Top Missed Keys</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <p id="history-empty" class="empty-state">Complete your first passage to track your progress here.</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
